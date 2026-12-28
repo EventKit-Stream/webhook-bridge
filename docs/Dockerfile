@@ -1,5 +1,4 @@
-FROM registry.access.redhat.com/hi/nginx:latest-fips
-USER nginx
+FROM busybox:latest AS bundle
 COPY docs/index.html /tmp/index.html
 COPY docs/app.js /tmp/app.js
 RUN awk '\
@@ -13,9 +12,12 @@ RUN awk '\
   }\
   { print }\
   END { if (bundled != 1) exit 1 }\
-  ' /tmp/index.html > /usr/share/nginx/html/index.html
-COPY docs/nginx.conf /etc/nginx/conf.d/default.conf
+  ' /tmp/index.html > /tmp/index.bundled.html
+
+FROM registry.access.redhat.com/hi/nginx:latest-fips
 USER nginx
+COPY --from=bundle --chown=nginx /tmp/index.bundled.html /usr/share/nginx/html/index.html
+COPY docs/nginx.conf /etc/nginx/conf.d/default.conf
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
   CMD ["nginx", "-t"]
