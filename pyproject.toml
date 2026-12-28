@@ -1,6 +1,6 @@
 [project]
 name = "webhook-bridge"
-version = "0.1.2"
+version = "0.1.3"
 description = "A Ko-fi webhook to WebSocket bridge"
 readme = "README.md"
 license = "MIT"
