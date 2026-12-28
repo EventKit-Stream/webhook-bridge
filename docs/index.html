@@ -1,224 +1,331 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#101827">
-    <meta name="description" content="Send Ko-fi events to your stream in real time with a private webhook and WebSocket URL.">
-    <title>Ko-fi Bridge — Live events for your stream</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            colors: {
-              canvas: "#101827",
-              panel: "#151f30",
-              line: "#29374b",
-              mint: "#70d6c0",
-              muted: "#aab9cc",
-            },
-            fontFamily: {
-              sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
-              mono: ["SFMono-Regular", "Consolas", "monospace"],
-            },
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description"
+    content="Send Ko-fi events to your stream in real time with a private webhook and WebSocket URL.">
+  <title>Ko-fi Bridge — Live events for your stream</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            canvas: "#101827",
+            panel: "#151f30",
+            line: "#29374b",
+            mint: "#70d6c0",
+            muted: "#aab9cc",
+          },
+          fontFamily: {
+            sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+            mono: ["SFMono-Regular", "Consolas", "monospace"],
           },
         },
-      };
-    </script>
-    <script src="https://cdn.jsdelivr.net/npm/iconify-icon@2.3.0/dist/iconify-icon.min.js"></script>
-  </head>
-  <body class="min-h-screen bg-canvas font-sans leading-relaxed text-slate-100 antialiased">
-    <main class="mx-auto max-w-5xl px-6 pb-20 pt-7 max-sm:px-[18px]">
-      <nav class="flex items-center justify-between gap-4 max-sm:flex-wrap" aria-label="Main navigation">
-        <a class="font-bold tracking-tight text-slate-100 no-underline" href="/">Ko-fi Bridge</a>
-        <div class="flex items-center gap-4">
-          <span class="rounded-full border border-line px-2.5 py-0.5 text-xs font-semibold leading-relaxed text-mint" id="version-badge" aria-live="polite">Loading version…</span>
-          <a
-            href="https://github.com/EventKit-Stream/webhook-bridge"
-            aria-label="View the project on GitHub"
-            target="_blank" rel="noopener noreferrer"
-            class="inline-flex min-h-11 items-center gap-2 rounded-full bg-mint px-4 py-2 font-semibold text-slate-950 no-underline transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint">
-            <iconify-icon icon="line-md:github-loop" width="24" height="24" fill="currentColor"></iconify-icon>
-            View on GitHub
-          </a>
-        </div>
-      </nav>
+      },
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/iconify-icon@2.3.0/dist/iconify-icon.min.js"></script>
+  <style>
+    iconify-icon[hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
 
-      <header class="border-b border-line py-24 max-sm:pt-[68px]">
-        <div class="text-xs font-bold uppercase tracking-[.14em] text-mint">Ko-fi events · Live delivery · Private streams</div>
-        <h1 class="mb-5 mt-3 text-[clamp(2.8rem,9vw,5.2rem)] font-bold leading-none tracking-[-.06em]">Your Ko-fi events,<br>live in your stream.</h1>
-        <p class="max-w-2xl text-lg text-muted">Turn every Ko-fi webhook into a live JSON event for your overlay or app. The bridge routes each event to listeners on its private WebSocket stream—no account or shared API key needed.</p>
-        <div class="mt-7 flex flex-wrap gap-3">
-          <button class="inline-flex min-h-11 items-center justify-center rounded-lg border border-mint bg-mint px-4 py-2 font-semibold text-slate-950 transition hover:brightness-110 disabled:cursor-wait disabled:opacity-60" id="open-demo" data-open-demo type="button" aria-haspopup="dialog" aria-controls="demo-modal">Send a test event</button>
-          <a class="inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-panel px-4 py-2 font-semibold text-slate-100 no-underline transition hover:brightness-110" href="#setup">Getting started</a>
-        </div>
-      </header>
+<body class="min-h-screen bg-canvas font-sans leading-relaxed text-slate-100 antialiased">
+  <main class="mx-auto max-w-5xl px-6 pb-20 pt-7 max-sm:px-[18px]">
+    <nav class="flex items-center justify-between gap-4 max-sm:flex-wrap" aria-label="Main navigation">
+      <a class="font-bold tracking-tight text-slate-100 no-underline" href="/">Ko-fi Bridge</a>
+      <div class="flex items-center gap-4">
+        <span class="rounded-full border border-line px-2.5 py-0.5 text-xs font-semibold leading-relaxed text-mint"
+          id="version-badge" aria-live="polite">Loading version…</span>
+        <a href="https://github.com/EventKit-Stream/webhook-bridge" aria-label="View the project on GitHub"
+          target="_blank" rel="noopener noreferrer"
+          class="inline-flex min-h-11 items-center gap-2 rounded-full bg-mint px-4 py-2 font-semibold text-slate-950 no-underline transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint">
+          <iconify-icon icon="line-md:github-loop" width="24" height="24" fill="currentColor"></iconify-icon>
+          View on GitHub
+        </a>
+      </div>
+    </nav>
 
-      <section class="pt-10" id="setup">
-        <h2 class="mb-3 text-2xl font-semibold tracking-tight">Getting started</h2>
-        <p class="text-muted">Your private URL pair is generated below. Follow these steps to route Ko-fi events to your app.</p>
-        <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <article class="rounded-2xl border border-line bg-panel p-5">
-            <span class="font-bold text-mint">01</span>
-            <h3 class="mb-1 mt-2 text-lg font-semibold">Add the webhook URL to Ko-fi</h3>
-            <p class="text-muted">In your <a class="font-medium text-mint underline underline-offset-4 hover:text-white" href="https://ko-fi.com/manage/webhooks" target="_blank" rel="noopener noreferrer">Ko-fi webhook settings</a>, paste the private webhook URL shown below. Ko-fi will send supporter events there.</p>
-          </article>
-          <article class="rounded-2xl border border-line bg-panel p-5">
-            <span class="font-bold text-mint">02</span>
-            <h3 class="mb-1 mt-2 text-lg font-semibold">Connect your app</h3>
-            <p class="text-muted">Open a WebSocket connection to the matching private URL below. Keep it connected to receive events as they arrive.</p>
-          </article>
-          <article class="rounded-2xl border border-line bg-panel p-5">
-            <span class="font-bold text-mint">03</span>
-            <h3 class="mb-1 mt-2 text-lg font-semibold">Handle each event</h3>
-            <p class="text-muted">Messages arrive as JSON. Read fields such as event type, supporter name, message, and amount to update your overlay or app.</p>
-          </article>
-          <article class="rounded-2xl border border-line bg-panel p-5 sm:col-span-2 lg:col-span-3">
-            <span class="font-bold text-mint">04</span>
-            <h3 class="mb-1 mt-2 text-lg font-semibold">Test the complete flow</h3>
-            <p class="text-muted">Use the always-available “Try the demo” button to connect a WebSocket and send a sample event through the bridge.</p>
-          </article>
-        </div>
+    <header class="border-b border-line py-24 max-sm:pt-[68px]">
+      <div class="text-xs font-bold uppercase tracking-[.14em] text-mint">Ko-fi events · Live delivery · Private streams
+      </div>
+      <h1 class="mb-5 mt-3 text-[clamp(2.8rem,9vw,5.2rem)] font-bold leading-none tracking-[-.06em]">Your Ko-fi
+        events,<br>live in your stream.</h1>
+      <p class="max-w-2xl text-lg text-muted">Turn every Ko-fi webhook into a live JSON event for your overlay or app.
+        The bridge routes each event to listeners on its private WebSocket stream—no account or shared API key needed.
+      </p>
+      <div class="mt-7 flex flex-wrap gap-3">
+        <button
+          class="inline-flex min-h-11 items-center justify-center rounded-lg border border-mint bg-mint px-4 py-2 font-semibold text-slate-950 transition hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
+          id="open-demo" data-open-demo type="button" aria-haspopup="dialog" aria-controls="demo-modal">Send a test
+          event</button>
+        <a class="inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-panel px-4 py-2 font-semibold text-slate-100 no-underline transition hover:brightness-110"
+          href="#setup">Getting started</a>
+      </div>
+    </header>
 
-        <div class="mt-6 rounded-2xl border border-line bg-panel p-5 sm:p-6">
-          <div class="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h3 class="m-0 text-lg font-semibold">Your private URL pair</h3>
-              <p class="mt-1 text-sm text-muted">Generated in this browser. Masked tokens show their first and last four characters with at most nine asterisks in between. Copying always copies the complete URL.</p>
-            </div>
+    <section class="pt-10" id="setup">
+      <h2 class="mb-3 text-2xl font-semibold tracking-tight">Getting started</h2>
+      <p class="text-muted">Your private URL pair is generated below. Follow these steps to route Ko-fi events to your
+        app.</p>
+      <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <article class="rounded-2xl border border-line bg-panel p-5">
+          <span class="font-bold text-mint">01</span>
+          <h3 class="mb-1 mt-2 text-lg font-semibold">Add the webhook URL to Ko-fi</h3>
+          <p class="text-muted">In your <a class="font-medium text-mint underline underline-offset-4 hover:text-white"
+              href="https://ko-fi.com/manage/webhooks" target="_blank" rel="noopener noreferrer">Ko-fi webhook
+              settings</a>, paste the private webhook URL shown below. Ko-fi will send supporter events there.</p>
+        </article>
+        <article class="rounded-2xl border border-line bg-panel p-5">
+          <span class="font-bold text-mint">02</span>
+          <h3 class="mb-1 mt-2 text-lg font-semibold">Connect your app</h3>
+          <p class="text-muted">Open a WebSocket connection to the matching private URL below. Keep it connected to
+            receive events as they arrive.</p>
+        </article>
+        <article class="rounded-2xl border border-line bg-panel p-5">
+          <span class="font-bold text-mint">03</span>
+          <h3 class="mb-1 mt-2 text-lg font-semibold">Handle each event</h3>
+          <p class="text-muted">Messages arrive as JSON. Read fields such as event type, supporter name, message, and
+            amount to update your overlay or app.</p>
+        </article>
+        <article class="rounded-2xl border border-line bg-panel p-5 sm:col-span-2 lg:col-span-3">
+          <span class="font-bold text-mint">04</span>
+          <h3 class="mb-1 mt-2 text-lg font-semibold">Test the complete flow</h3>
+          <p class="text-muted">Use the always-available “Try the demo” button to connect a WebSocket and send a sample
+            event through the bridge.</p>
+        </article>
+      </div>
+
+      <div class="mt-6 rounded-2xl border border-line bg-panel p-5 sm:p-6">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h3 class="m-0 text-lg font-semibold">Your private URL pair</h3>
+            <p class="mt-1 text-sm text-muted">Generated in this browser. Masked tokens show their first and last four
+              characters with at most nine asterisks in between. Copying always copies the complete URL.</p>
           </div>
-          <div class="mt-5 grid gap-4">
-            <div class="grid gap-1">
-              <strong class="text-sm">Ko-fi webhook URL</strong>
-              <div class="flex items-center justify-between gap-2 rounded-lg border border-line bg-[#0b1220] p-3 max-sm:flex-col max-sm:items-start">
-                <code class="min-w-0 break-all font-mono text-[#a9eadd]" id="landing-webhook-url"></code>
-                <div class="flex shrink-0 items-center gap-2">
-                  <button class="rounded-md border border-line bg-panel p-2 text-muted hover:text-mint focus-visible:outline focus-visible:outline-2 focus-visible:outline-mint" data-reveal-target="landing-webhook-url" data-reveal-label="webhook" type="button" aria-label="Reveal webhook URL token" aria-pressed="false" aria-controls="landing-webhook-url">
-                    <svg class="h-5 w-5" data-eye-open aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-                    <svg class="hidden h-5 w-5" data-eye-closed aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3.1 3.9M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/></svg>
-                  </button>
-                  <button class="cursor-pointer rounded-md border border-line bg-panel px-2.5 py-1 text-sm text-slate-100 hover:brightness-110" data-copy="landing-webhook-url" data-copy-status="landing-url-status" data-copy-label="Webhook URL" type="button">Copy</button>
-                </div>
+        </div>
+        <div class="mt-5 grid gap-4">
+          <div class="grid gap-1">
+            <strong class="text-sm">Ko-fi webhook URL</strong>
+            <div
+              class="flex items-center justify-between gap-2 rounded-lg border border-line bg-[#0b1220] p-3 max-sm:flex-col max-sm:items-start">
+              <code class="min-w-0 break-all font-mono text-[#a9eadd]" id="landing-webhook-url"></code>
+              <div class="flex shrink-0 items-center gap-2">
+                <button
+                  class="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-panel p-0 text-muted hover:text-mint focus-visible:outline focus-visible:outline-2 focus-visible:outline-mint"
+                  data-reveal-target="landing-webhook-url" data-reveal-label="webhook" type="button"
+                  aria-label="Reveal webhook URL token" aria-pressed="false" aria-controls="landing-webhook-url">
+                  <iconify-icon class="block text-lg" width="18" height="18" data-eye-open icon="mdi:eye-outline"
+                    aria-hidden="true"></iconify-icon>
+                  <iconify-icon class="block text-lg" width="18" height="18" data-eye-closed icon="mdi:eye-off-outline"
+                    aria-hidden="true" hidden></iconify-icon>
+                </button>
+                <button
+                  class="cursor-pointer rounded-md border border-line bg-panel px-2.5 py-1 text-sm text-slate-100 hover:brightness-110"
+                  data-copy="landing-webhook-url" data-copy-status="landing-url-status" data-copy-label="Webhook URL"
+                  type="button">Copy</button>
               </div>
             </div>
-            <div class="grid gap-1">
-              <strong class="text-sm">WebSocket URL</strong>
-              <div class="flex items-center justify-between gap-2 rounded-lg border border-line bg-[#0b1220] p-3 max-sm:flex-col max-sm:items-start">
-                <code class="min-w-0 break-all font-mono text-[#a9eadd]" id="landing-websocket-url"></code>
-                <div class="flex shrink-0 items-center gap-2">
-                  <button class="rounded-md border border-line bg-panel p-2 text-muted hover:text-mint focus-visible:outline focus-visible:outline-2 focus-visible:outline-mint" data-reveal-target="landing-websocket-url" data-reveal-label="WebSocket" type="button" aria-label="Reveal WebSocket URL token" aria-pressed="false" aria-controls="landing-websocket-url">
-                    <svg class="h-5 w-5" data-eye-open aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-                    <svg class="hidden h-5 w-5" data-eye-closed aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3.1 3.9M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/></svg>
-                  </button>
-                  <button class="cursor-pointer rounded-md border border-line bg-panel px-2.5 py-1 text-sm text-slate-100 hover:brightness-110" data-copy="landing-websocket-url" data-copy-status="landing-url-status" data-copy-label="WebSocket URL" type="button">Copy</button>
-                </div>
+          </div>
+          <div class="grid gap-1">
+            <strong class="text-sm">WebSocket URL</strong>
+            <div
+              class="flex items-center justify-between gap-2 rounded-lg border border-line bg-[#0b1220] p-3 max-sm:flex-col max-sm:items-start">
+              <code class="min-w-0 break-all font-mono text-[#a9eadd]" id="landing-websocket-url"></code>
+              <div class="flex shrink-0 items-center gap-2">
+                <button
+                  class="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-panel p-0 text-muted hover:text-mint focus-visible:outline focus-visible:outline-2 focus-visible:outline-mint"
+                  data-reveal-target="landing-websocket-url" data-reveal-label="WebSocket" type="button"
+                  aria-label="Reveal WebSocket URL token" aria-pressed="false" aria-controls="landing-websocket-url">
+                  <iconify-icon class="block text-lg" width="18" height="18" data-eye-open icon="mdi:eye-outline"
+                    aria-hidden="true"></iconify-icon>
+                  <iconify-icon class="block text-lg" width="18" height="18" data-eye-closed icon="mdi:eye-off-outline"
+                    aria-hidden="true" hidden></iconify-icon>
+                </button>
+                <button
+                  class="cursor-pointer rounded-md border border-line bg-panel px-2.5 py-1 text-sm text-slate-100 hover:brightness-110"
+                  data-copy="landing-websocket-url" data-copy-status="landing-url-status"
+                  data-copy-label="WebSocket URL" type="button">Copy</button>
               </div>
             </div>
           </div>
-          <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
-            <p class="m-0 text-sm text-muted">Treat these URLs like passwords: anyone with them can publish to or listen to your stream.</p>
-            <button class="cursor-pointer text-sm font-semibold text-mint underline decoration-mint/50 underline-offset-4 hover:text-white" id="landing-new-token" type="button">Generate a new pair</button>
-          </div>
-          <div class="mt-2 min-h-6 text-sm text-mint" id="landing-url-status" role="status" aria-live="polite"></div>
         </div>
-      </section>
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <p class="m-0 text-sm text-muted">Treat these URLs like passwords: anyone with them can publish to or listen
+            to your stream.</p>
+          <button
+            class="cursor-pointer text-sm font-semibold text-mint underline decoration-mint/50 underline-offset-4 hover:text-white"
+            id="landing-new-token" type="button">Generate a new pair</button>
+        </div>
+        <div class="mt-2 min-h-6 text-sm text-mint" id="landing-url-status" role="status" aria-live="polite"></div>
+      </div>
+    </section>
 
-      <section class="pt-10">
-        <h2 class="mb-3 text-2xl font-semibold tracking-tight">Test the event flow</h2>
-        <p>Send a synthetic Ko-fi-style webhook through the same webhook-to-WebSocket path. Connect to your stream and press the test button to see the JSON event arrive live.</p>
-        <p class="mt-4 rounded-r border-l-[3px] border-mint bg-panel px-5 py-4 text-muted">The test event is sent only when you ask for it. Events are forwarded to currently connected clients; they are not stored or replayed.</p>
-      </section>
+    <section class="pt-10">
+      <h2 class="mb-3 text-2xl font-semibold tracking-tight">Test the event flow</h2>
+      <p>Send a synthetic Ko-fi-style webhook through the same webhook-to-WebSocket path. Connect to your stream and
+        press the test button to see the JSON event arrive live.</p>
+      <p class="mt-4 rounded-r border-l-[3px] border-mint bg-panel px-5 py-4 text-muted">The test event is sent only
+        when you ask for it. Events are forwarded to currently connected clients; they are not stored or replayed.</p>
+    </section>
 
-      <section class="pt-10">
-        <h2 class="mb-3 text-2xl font-semibold tracking-tight">Handle events in your app</h2>
-        <p>Open a WebSocket connection with your private WebSocket URL. Each message contains the Ko-fi event as JSON for your app to process.</p>
-        <p class="mt-3">Example URL for this host: <code class="app-example-url break-all font-mono text-[#a9eadd]"></code></p>
-        <pre class="my-4 overflow-x-auto rounded-xl border border-line bg-[#0b1220] p-5 text-[#d4e0ef]"><code class="font-mono">const socket = new WebSocket(<code class="app-example-url break-all font-mono text-[#a9eadd]"></code>);
+    <section class="pt-10">
+      <h2 class="mb-3 text-2xl font-semibold tracking-tight">Handle events in your app</h2>
+      <p>Open a WebSocket connection with your private WebSocket URL. Each message contains the Ko-fi event as JSON for
+        your app to process.</p>
+      <p class="mt-3">Example URL for this host: <code
+          class="app-example-url break-all font-mono text-[#a9eadd]"></code></p>
+      <pre class="my-4 overflow-x-auto rounded-xl border border-line bg-[#0b1220] p-5 text-[#d4e0ef]"><code class="font-mono">const socket = new WebSocket(<code class="app-example-url break-all font-mono text-[#a9eadd]"></code>);
 
 socket.addEventListener("message", ({ data }) =&gt; {
   const event = JSON.parse(data);
   console.log(event.from_name, event.message, event.amount);
 });</code></pre>
-        <p class="mt-3">Send <code class="font-mono text-[#a9eadd]">ping</code> to receive <code class="font-mono text-[#a9eadd]">pong</code> as a keepalive. Multiple apps can listen to the same stream.</p>
-      </section>
+      <p class="mt-3">Send <code class="font-mono text-[#a9eadd]">ping</code> to receive <code
+          class="font-mono text-[#a9eadd]">pong</code> as a keepalive. Multiple apps can listen to the same stream.</p>
+    </section>
 
-      <section class="pt-10">
-        <h2 class="mb-3 text-2xl font-semibold tracking-tight">Service endpoints</h2>
-        <table class="w-full border-collapse text-left">
-          <thead><tr class="text-mint"><th class="border-b border-line px-2.5 py-3">Endpoint</th><th class="border-b border-line px-2.5 py-3">Purpose</th></tr></thead>
-          <tbody>
-            <tr><td class="border-b border-line px-2.5 py-3 align-top"><code class="break-all font-mono text-[#a9eadd]" id="webhook-endpoint"></code></td><td class="border-b border-line px-2.5 py-3 align-top">Ko-fi form-encoded event receiver; the URL token selects your stream.</td></tr>
-            <tr><td class="border-b border-line px-2.5 py-3 align-top"><code class="break-all font-mono text-[#a9eadd]" id="websocket-endpoint"></code></td><td class="border-b border-line px-2.5 py-3 align-top">WebSocket stream for that URL token.</td></tr>
-            <tr><td class="border-b border-line px-2.5 py-3 align-top"><code class="break-all font-mono text-[#a9eadd]" id="health-endpoint"></code></td><td class="border-b border-line px-2.5 py-3 align-top">Service health check.</td></tr>
-          </tbody>
-        </table>
-      </section>
+    <section class="pt-10">
+      <h2 class="mb-3 text-2xl font-semibold tracking-tight">Service endpoints</h2>
+      <table class="w-full border-collapse text-left">
+        <thead>
+          <tr class="text-mint">
+            <th class="border-b border-line px-2.5 py-3">Endpoint</th>
+            <th class="border-b border-line px-2.5 py-3">Purpose</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="border-b border-line px-2.5 py-3 align-top"><code class="break-all font-mono text-[#a9eadd]"
+                id="webhook-endpoint"></code></td>
+            <td class="border-b border-line px-2.5 py-3 align-top">Ko-fi form-encoded event receiver; the URL token
+              selects your stream.</td>
+          </tr>
+          <tr>
+            <td class="border-b border-line px-2.5 py-3 align-top"><code class="break-all font-mono text-[#a9eadd]"
+                id="websocket-endpoint"></code></td>
+            <td class="border-b border-line px-2.5 py-3 align-top">WebSocket stream for that URL token.</td>
+          </tr>
+          <tr>
+            <td class="border-b border-line px-2.5 py-3 align-top"><code class="break-all font-mono text-[#a9eadd]"
+                id="health-endpoint"></code></td>
+            <td class="border-b border-line px-2.5 py-3 align-top">Service health check.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
 
-      <footer class="mt-14 border-t border-line pt-5 text-sm text-slate-400">Ko-fi Bridge · Events are delivered to live connections and not stored. Keep your private URLs private.</footer>
-    </main>
+    <footer class="mt-14 border-t border-line pt-5 text-sm text-slate-400">Ko-fi Bridge · Events are delivered to live
+      connections and not stored. Keep your private URLs private.</footer>
+  </main>
 
-    <div class="fixed bottom-4 right-4 z-40">
-      <button class="inline-flex min-h-12 items-center gap-2 rounded-full border border-mint bg-mint px-5 py-3 font-semibold text-slate-950 shadow-xl transition hover:scale-105 hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint" data-open-demo type="button" aria-haspopup="dialog" aria-controls="demo-modal">
-        <iconify-icon icon="material-symbols:bolt-outline-rounded" width="21" height="21" aria-hidden="true"></iconify-icon>
-        Try the demo
+  <div class="fixed bottom-4 right-4 z-40">
+    <button
+      class="inline-flex min-h-12 items-center gap-2 rounded-full border border-mint bg-mint px-5 py-3 font-semibold text-slate-950 shadow-xl transition hover:scale-105 hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint"
+      data-open-demo type="button" aria-haspopup="dialog" aria-controls="demo-modal">
+      <iconify-icon icon="material-symbols:bolt-outline-rounded" width="21" height="21"
+        aria-hidden="true"></iconify-icon>
+      Try the demo
+    </button>
+  </div>
+
+  <dialog
+    class="m-auto max-h-[90vh] w-[min(650px,calc(100%_-_28px))] overflow-y-auto rounded-2xl border border-[#40506a] bg-canvas p-0 text-slate-100 shadow-[0_28px_100px_#0009] backdrop:bg-[#050a13]/80 backdrop:backdrop-blur-sm"
+    id="demo-modal" aria-labelledby="demo-title">
+    <div class="flex items-start justify-between border-b border-line p-5 sm:px-6">
+      <div>
+        <div class="text-xs font-bold uppercase tracking-[.14em] text-mint">Interactive demo</div>
+        <h2 class="mb-0 mt-1 text-2xl font-semibold tracking-tight" id="demo-title">Your private URL pair</h2>
+      </div>
+      <button
+        class="cursor-pointer border-0 bg-transparent p-1 text-muted hover:text-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-mint"
+        id="close-demo" type="button" aria-label="Close demo">
+        <iconify-icon class="block text-2xl" icon="mdi:close" aria-hidden="true"></iconify-icon>
       </button>
     </div>
-
-    <dialog class="m-auto max-h-[90vh] w-[min(650px,calc(100%_-_28px))] overflow-y-auto rounded-2xl border border-[#40506a] bg-canvas p-0 text-slate-100 shadow-[0_28px_100px_#0009] backdrop:bg-[#050a13]/80 backdrop:backdrop-blur-sm" id="demo-modal" aria-labelledby="demo-title">
-      <div class="flex items-start justify-between border-b border-line p-5 sm:px-6">
-        <div>
-          <div class="text-xs font-bold uppercase tracking-[.14em] text-mint">Interactive demo</div>
-          <h2 class="mb-0 mt-1 text-2xl font-semibold tracking-tight" id="demo-title">Your private URL pair</h2>
+    <div class="grid gap-4 p-5 sm:px-6">
+      <p class="text-muted">A random 256-bit token is generated locally in your browser. Tokens are masked by default;
+        use the eye button to reveal one. Anyone who knows a private URL can publish to or listen to that stream.</p>
+      <div class="grid gap-1">
+        <strong>Webhook URL</strong>
+        <div
+          class="flex items-center justify-between gap-2 rounded-lg border border-line bg-[#0b1220] p-3 max-sm:flex-col max-sm:items-start">
+          <code class="min-w-0 break-all font-mono text-[#a9eadd]" id="webhook-url"></code>
+          <div class="flex shrink-0 items-center gap-2">
+            <button
+              class="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-panel p-0 text-muted hover:text-mint focus-visible:outline focus-visible:outline-2 focus-visible:outline-mint"
+              data-reveal-target="webhook-url" data-reveal-label="webhook" type="button"
+              aria-label="Reveal webhook URL token" aria-pressed="false" aria-controls="webhook-url">
+              <iconify-icon class="block text-lg" width="18" height="18" data-eye-open icon="mdi:eye-outline"
+                aria-hidden="true"></iconify-icon>
+              <iconify-icon class="block text-lg" width="18" height="18" data-eye-closed icon="mdi:eye-off-outline"
+                aria-hidden="true" hidden></iconify-icon>
+            </button>
+            <button
+              class="cursor-pointer rounded-md border border-line bg-panel px-2.5 py-1 text-slate-100 hover:brightness-110"
+              data-copy="webhook-url" type="button">Copy</button>
+          </div>
         </div>
-        <button class="cursor-pointer border-0 bg-transparent text-2xl leading-none text-muted hover:text-slate-100" id="close-demo" type="button" aria-label="Close demo">×</button>
       </div>
-      <div class="grid gap-4 p-5 sm:px-6">
-        <p class="text-muted">A random 256-bit token is generated locally in your browser. Tokens are masked by default; use the eye button to reveal one. Anyone who knows a private URL can publish to or listen to that stream.</p>
-        <div class="grid gap-1">
-          <strong>Webhook URL</strong>
-          <div class="flex items-center justify-between gap-2 rounded-lg border border-line bg-[#0b1220] p-3 max-sm:flex-col max-sm:items-start">
-            <code class="min-w-0 break-all font-mono text-[#a9eadd]" id="webhook-url"></code>
-            <div class="flex shrink-0 items-center gap-2">
-              <button class="rounded-md border border-line bg-panel p-2 text-muted hover:text-mint focus-visible:outline focus-visible:outline-2 focus-visible:outline-mint" data-reveal-target="webhook-url" data-reveal-label="webhook" type="button" aria-label="Reveal webhook URL token" aria-pressed="false" aria-controls="webhook-url">
-                <svg class="h-5 w-5" data-eye-open aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-                <svg class="hidden h-5 w-5" data-eye-closed aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3.1 3.9M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/></svg>
-              </button>
-              <button class="cursor-pointer rounded-md border border-line bg-panel px-2.5 py-1 text-slate-100 hover:brightness-110" data-copy="webhook-url" type="button">Copy</button>
-            </div>
+      <div class="grid gap-1">
+        <strong>WebSocket URL</strong>
+        <div
+          class="flex items-center justify-between gap-2 rounded-lg border border-line bg-[#0b1220] p-3 max-sm:flex-col max-sm:items-start">
+          <code class="min-w-0 break-all font-mono text-[#a9eadd]" id="websocket-url"></code>
+          <div class="flex shrink-0 items-center gap-2">
+            <button
+              class="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-panel p-0 text-muted hover:text-mint focus-visible:outline focus-visible:outline-2 focus-visible:outline-mint"
+              data-reveal-target="websocket-url" data-reveal-label="WebSocket" type="button"
+              aria-label="Reveal WebSocket URL token" aria-pressed="false" aria-controls="websocket-url">
+              <iconify-icon class="block text-lg" width="18" height="18" data-eye-open icon="mdi:eye-outline"
+                aria-hidden="true"></iconify-icon>
+              <iconify-icon class="block text-lg" width="18" height="18" data-eye-closed icon="mdi:eye-off-outline"
+                aria-hidden="true" hidden></iconify-icon>
+            </button>
+            <button
+              class="cursor-pointer rounded-md border border-line bg-panel px-2.5 py-1 text-slate-100 hover:brightness-110"
+              data-copy="websocket-url" type="button">Copy</button>
           </div>
         </div>
-        <div class="grid gap-1">
-          <strong>WebSocket URL</strong>
-          <div class="flex items-center justify-between gap-2 rounded-lg border border-line bg-[#0b1220] p-3 max-sm:flex-col max-sm:items-start">
-            <code class="min-w-0 break-all font-mono text-[#a9eadd]" id="websocket-url"></code>
-            <div class="flex shrink-0 items-center gap-2">
-              <button class="rounded-md border border-line bg-panel p-2 text-muted hover:text-mint focus-visible:outline focus-visible:outline-2 focus-visible:outline-mint" data-reveal-target="websocket-url" data-reveal-label="WebSocket" type="button" aria-label="Reveal WebSocket URL token" aria-pressed="false" aria-controls="websocket-url">
-                <svg class="h-5 w-5" data-eye-open aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-                <svg class="hidden h-5 w-5" data-eye-closed aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3.1 3.9M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/></svg>
-              </button>
-              <button class="cursor-pointer rounded-md border border-line bg-panel px-2.5 py-1 text-slate-100 hover:brightness-110" data-copy="websocket-url" type="button">Copy</button>
-            </div>
-          </div>
-        </div>
-        <div class="mt-2 flex flex-wrap gap-3">
-          <button class="inline-flex min-h-11 items-center justify-center rounded-lg border border-mint bg-mint px-4 py-2 font-semibold text-slate-950 transition hover:brightness-110 disabled:cursor-wait disabled:opacity-60" id="send-demo" type="button">Connect &amp; send test event</button>
-          <button class="inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-panel px-4 py-2 font-semibold text-slate-100 transition hover:brightness-110 disabled:cursor-wait disabled:opacity-60" id="new-token" type="button">Generate new URLs</button>
-        </div>
-        <div class="min-h-6 text-mint" id="demo-status" role="status" aria-live="polite">Ready when you are.</div>
-        <pre class="m-0 max-h-[180px] min-h-20 overflow-x-auto rounded-xl border border-line bg-[#0b1220] p-4 text-[#d4e0ef]" id="demo-output"><code class="font-mono">Sample events will appear here.</code></pre>
-        <details class="rounded-xl border border-line bg-panel p-4">
-          <summary class="cursor-pointer font-semibold text-mint">Use your own token instead</summary>
-          <div class="mt-3 flex flex-wrap items-center gap-2.5">
-            <input class="min-w-0 flex-[1_1_220px] rounded-md border border-line bg-[#0b1220] px-3 py-2 text-[#a9eadd] placeholder:text-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-mint" id="token-input" type="text" maxlength="128" autocomplete="off" spellcheck="false" aria-describedby="token-help" placeholder="Enter a private URL-safe token">
-            <button class="shrink-0 cursor-pointer rounded-md border border-line bg-panel px-2.5 py-1 text-slate-100 hover:brightness-110" id="use-token" type="button">Use custom token</button>
-          </div>
-          <div class="mt-2 text-muted" id="token-help">Use 1-128 letters, numbers, hyphens, or underscores. Random tokens are much harder to guess.</div>
-        </details>
       </div>
-      <div class="border-t border-line p-5 text-sm text-muted sm:px-6">The sample is sent to the bridge and immediately delivered over your WebSocket. No Ko-fi account is needed for this test.</div>
-    </dialog>
+      <div class="mt-2 flex flex-wrap gap-3">
+        <button
+          class="inline-flex min-h-11 items-center justify-center rounded-lg border border-mint bg-mint px-4 py-2 font-semibold text-slate-950 transition hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
+          id="send-demo" type="button">Connect &amp; send test event</button>
+        <button
+          class="inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-panel px-4 py-2 font-semibold text-slate-100 transition hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
+          id="new-token" type="button">Generate new URLs</button>
+      </div>
+      <div class="min-h-6 text-mint" id="demo-status" role="status" aria-live="polite">Ready when you are.</div>
+      <pre
+        class="m-0 max-h-[180px] min-h-20 overflow-x-auto rounded-xl border border-line bg-[#0b1220] p-4 text-[#d4e0ef]"
+        id="demo-output"><code class="font-mono">Sample events will appear here.</code></pre>
+      <details class="rounded-xl border border-line bg-panel p-4">
+        <summary class="cursor-pointer font-semibold text-mint">Use your own token instead</summary>
+        <div class="mt-3 flex flex-wrap items-center gap-2.5">
+          <input
+            class="min-w-0 flex-[1_1_220px] rounded-md border border-line bg-[#0b1220] px-3 py-2 text-[#a9eadd] placeholder:text-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-mint"
+            id="token-input" type="text" maxlength="128" autocomplete="off" spellcheck="false"
+            aria-describedby="token-help" placeholder="Enter a private URL-safe token">
+          <button
+            class="shrink-0 cursor-pointer rounded-md border border-line bg-panel px-2.5 py-1 text-slate-100 hover:brightness-110"
+            id="use-token" type="button">Use custom token</button>
+        </div>
+        <div class="mt-2 text-muted" id="token-help">Use 1-128 letters, numbers, hyphens, or underscores. Random tokens
+          are much harder to guess.</div>
+      </details>
+    </div>
+    <div class="border-t border-line p-5 text-sm text-muted sm:px-6">The sample is sent to the bridge and immediately
+      delivered over your WebSocket. No Ko-fi account is needed for this test.</div>
+  </dialog>
 
-    <script src="app.js" defer></script>
-  </body>
+  <script src="app.js" defer></script><!-- app-js-bundle -->
+</body>
+
 </html>

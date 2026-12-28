@@ -15,7 +15,7 @@ function getHttpOrigin() {
 async function loadVersionBadge() {
   const badge = document.querySelector("#version-badge");
   try {
-    const response = await window.fetch(`${getHttpOrigin()}/version`);
+    const response = await window.fetch(`${getHttpOrigin()}/version`, { signal: AbortSignal.timeout(5000) });
     if (!response.ok) {
       throw new Error(`Version endpoint returned HTTP ${response.status}.`);
     }
@@ -226,17 +226,14 @@ testButton.addEventListener("click", () => {
         throw new Error(`Bridge returned HTTP ${response.status}: ${await response.text()}`);
       }
     } catch (error) {
-      status.textContent = `Demo failed: ${error.message}`;
       socket.close();
     }
   });
   socket.addEventListener("message", ({ data }) => {
     try {
       output.textContent = JSON.stringify(JSON.parse(data), null, 2);
-      status.textContent = "Success — the sample arrived over your WebSocket.";
     } catch (error) {
       output.textContent = data;
-      status.textContent = `Received a message that was not JSON: ${error.message}`;
     }
     socket.close();
   });

@@ -15,7 +15,7 @@ jobs:
     name: Repository, configuration, and dependency SBOM
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: aquasecurity/setup-trivy@v0.3.1
@@ -29,7 +29,7 @@ jobs:
         run: trivy repo --format cyclonedx --output webhook-bridge.cdx.json .
       - name: Scan runtime dependency SBOM
         run: trivy sbom --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed webhook-bridge.cdx.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: webhook-bridge-runtime-sbom
           path: webhook-bridge.cdx.json
@@ -53,9 +53,9 @@ jobs:
             sbom_name: webhook-bridge-docs
             dockerfile: docs/Dockerfile
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
         with:
           context: .
           file: ${{ matrix.dockerfile }}
@@ -79,7 +79,7 @@ jobs:
         env:
           IMAGE_NAME: ${{ matrix.sbom_name }}
         run: trivy sbom --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed "${IMAGE_NAME}.cdx.json"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.sbom_name }}-sbom
           path: ${{ matrix.sbom_name }}.cdx.json

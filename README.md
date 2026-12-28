@@ -4,18 +4,18 @@ Ko-fi Bridge is a hosted, multi-user service that forwards Ko-fi webhook events 
 
 ## Use the hosted service
 
-Visit **[kofi-bridge.eventkit.stream](https://kofi-bridge.eventkit.stream)** to create a private webhook/WebSocket URL pair and try the interactive demo. The page can generate a random 256-bit token, or you can choose your own URL-safe token. A generated token is more secure because it is harder to guess; if you choose your own, keep it private and avoid predictable values.
+Visit **[kofi.eventkit.stream](https://kofi.eventkit.stream)** to create a private webhook/WebSocket URL pair and try the interactive demo. The page can generate a random 256-bit token, or you can choose your own URL-safe token. A generated token is more secure because it is harder to guess; if you choose your own, keep it private and avoid predictable values.
 
 Your Ko-fi webhook URL has this shape:
 
 ```text
-https://kofi-bridge.eventkit.stream/webhook/YOUR_PRIVATE_TOKEN
+https://kofi.eventkit.stream/webhook/YOUR_PRIVATE_TOKEN
 ```
 
 Connect your overlay or application to the matching WebSocket URL:
 
 ```text
-wss://kofi-bridge.eventkit.stream/ws/YOUR_PRIVATE_TOKEN
+wss://kofi.eventkit.stream/ws/YOUR_PRIVATE_TOKEN
 ```
 
 Treat both URLs as secrets: anyone who knows the token can send events to or listen to that stream. Use HTTPS/WSS and do not post the URLs publicly. The bridge disables access logging for tokenized routes; if you put another proxy in front, configure it not to log request paths. The URL token identifies your stream; Ko-fi's `verification_token` payload field is forwarded unchanged but is not used for routing.
