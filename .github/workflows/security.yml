@@ -1,0 +1,82 @@
+name: Security scans
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repository:
+    name: Repository, configuration, and dependency SBOM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: aquasecurity/setup-trivy@v0.3.1
+        with:
+          version: v0.77.0
+      - name: Scan repository
+        run: trivy repo --scanners vuln,misconfig,secret --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed .
+      - name: Scan infrastructure and container configuration
+        run: trivy config --severity HIGH,CRITICAL --exit-code 1 .
+      - name: Generate Trivy runtime dependency SBOM
+        run: trivy repo --format cyclonedx --output webhook-bridge.cdx.json .
+      - name: Scan runtime dependency SBOM
+        run: trivy sbom --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed webhook-bridge.cdx.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: webhook-bridge-runtime-sbom
+          path: webhook-bridge.cdx.json
+          if-no-files-found: error
+
+  images:
+    name: Build and scan ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: webhook-bridge
+            tag: webhook-bridge:security
+            dockerfile: docker/Dockerfile
+          - image: webhook-bridge-docs
+            tag: webhook-bridge-docs:security
+            dockerfile: docs/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          tags: ${{ matrix.tag }}
+          load: true
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,scope=${{ matrix.image }},mode=max
+      - uses: aquasecurity/setup-trivy@v0.3.1
+        with:
+          version: v0.77.0
+      - name: Scan container image
+        env:
+          IMAGE: ${{ matrix.tag }}
+        run: trivy image --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed "$IMAGE"
+      - name: Generate image SBOM
+        env:
+          IMAGE: ${{ matrix.tag }}
+          IMAGE_NAME: ${{ matrix.image }}
+        run: trivy image --format cyclonedx --output "${IMAGE_NAME}.cdx.json" "$IMAGE"
+      - name: Scan image SBOM
+        env:
+          IMAGE_NAME: ${{ matrix.image }}
+        run: trivy sbom --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed "${IMAGE_NAME}.cdx.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.image }}-sbom
+          path: ${{ matrix.image }}.cdx.json
+          if-no-files-found: error
