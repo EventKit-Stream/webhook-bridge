@@ -2,7 +2,7 @@
 
 ## Set up
 
-Install Python 3.13+ and [uv](https://docs.astral.sh/uv/), then install project and development dependencies:
+Install Python 3.15 and [uv](https://docs.astral.sh/uv/), then install project and development dependencies:
 
 ```sh
 uv sync --all-groups

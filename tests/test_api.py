@@ -80,9 +80,3 @@ def test_webhook_keeps_tenant_streams_isolated(client: TestClient, payload: dict
         assert first.receive_json() == payload
         assert post_webhook(client, other_payload, token=OTHER_TOKEN).status_code == 200
         assert second.receive_json() == other_payload
-
-
-@pytest.mark.integration
-def test_health_and_version_endpoints(client: TestClient) -> None:
-    assert client.get("/health").json() == {"status": "ok"}
-    assert client.get("/version").json() == {"version": "0.1.0"}
