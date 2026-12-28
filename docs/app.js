@@ -6,9 +6,29 @@ const tokenInput = document.querySelector("#token-input");
 const tokenPattern = /^[A-Za-z0-9_-]{1,128}$/;
 let token = "";
 let socket = null;
+const revealedUrls = new Set();
 
 function getHttpOrigin() {
   return `${window.location.protocol}//${window.location.host}`;
+}
+
+async function loadVersionBadge() {
+  const badge = document.querySelector("#version-badge");
+  try {
+    const response = await window.fetch(`${getHttpOrigin()}/version`);
+    if (!response.ok) {
+      throw new Error(`Version endpoint returned HTTP ${response.status}.`);
+    }
+    const payload = await response.json();
+    if (typeof payload.version !== "string" || !payload.version) {
+      throw new Error("Version endpoint returned an invalid response.");
+    }
+    badge.textContent = `v${payload.version}`;
+  } catch (error) {
+    console.error("Could not load the service version.", error);
+    badge.textContent = "Version unavailable";
+    badge.title = "Could not fetch the service version from /version.";
+  }
 }
 
 function getWebSocketProtocol() {
@@ -25,10 +45,56 @@ function newToken() {
 function refreshUrls() {
   const origin = getHttpOrigin();
   const websocketOrigin = `${getWebSocketProtocol()}//${window.location.host}`;
-  document.querySelector("#webhook-url").textContent =
-    `${origin}/webhook/${encodeURIComponent(token)}`;
-  document.querySelector("#websocket-url").textContent =
-    `${websocketOrigin}/ws/${encodeURIComponent(token)}`;
+  const webhookUrl = `${origin}/webhook/${encodeURIComponent(token)}`;
+  const websocketUrl = `${websocketOrigin}/ws/${encodeURIComponent(token)}`;
+  updateUrlDisplays(webhookUrl, websocketUrl);
+}
+
+function updateUrlDisplays(webhookUrl, websocketUrl) {
+  const maskedToken = token.length > 8
+    ? `${token.slice(0, 4)}${"*".repeat(Math.min(9, token.length - 8))}${token.slice(-4)}`
+    : "*".repeat(Math.min(9, token.length));
+  const urls = [
+    [
+      "webhook-url",
+      webhookUrl,
+      `${getHttpOrigin()}/webhook/${maskedToken}`,
+    ],
+    [
+      "websocket-url",
+      websocketUrl,
+      `${getWebSocketProtocol()}//${window.location.host}/ws/${maskedToken}`,
+    ],
+    [
+      "landing-webhook-url",
+      webhookUrl,
+      `${getHttpOrigin()}/webhook/${maskedToken}`,
+    ],
+    [
+      "landing-websocket-url",
+      websocketUrl,
+      `${getWebSocketProtocol()}//${window.location.host}/ws/${maskedToken}`,
+    ],
+  ];
+
+  for (const [id, fullUrl, maskedUrl] of urls) {
+    const element = document.querySelector(`#${id}`);
+    element.dataset.fullUrl = fullUrl;
+    element.dataset.maskedUrl = maskedUrl;
+    element.textContent = revealedUrls.has(element.id) ? fullUrl : maskedUrl;
+  }
+
+  document.querySelectorAll("[data-reveal-target]").forEach((button) => {
+    const revealed = revealedUrls.has(button.dataset.revealTarget);
+    const label = button.dataset.revealLabel;
+    button.setAttribute("aria-pressed", String(revealed));
+    button.setAttribute(
+      "aria-label",
+      `${revealed ? "Hide" : "Reveal"} ${label} URL token`,
+    );
+    button.querySelector("[data-eye-open]").hidden = revealed;
+    button.querySelector("[data-eye-closed]").hidden = !revealed;
+  });
 }
 
 function showServiceUrls() {
@@ -39,7 +105,7 @@ function showServiceUrls() {
   document.querySelector("#websocket-endpoint").textContent =
     `GET ${websocketOrigin}/ws/{token}`;
   document.querySelector("#health-endpoint").textContent = `GET ${origin}/health`;
-  document.querySelectorAll("#app-example-url").forEach(element => {
+  document.querySelectorAll(".app-example-url").forEach(element => {
     element.textContent = `${websocketOrigin}/ws/YOUR_PRIVATE_TOKEN`;
   });
 }
@@ -48,6 +114,9 @@ function setToken(value) {
   if (!tokenPattern.test(value)) {
     status.textContent = "Use 1–128 letters, numbers, hyphens, or underscores.";
     return;
+  }
+  if (value !== token) {
+    revealedUrls.clear();
   }
   if (socket) socket.close();
   socket = null;
@@ -64,9 +133,39 @@ function generateToken() {
 }
 
 showServiceUrls();
-document.querySelector("#open-demo").addEventListener("click", () => {
+loadVersionBadge();
+generateToken();
+document.querySelectorAll("[data-open-demo]").forEach((button) => {
+  button.addEventListener("click", () => {
+    setToken(token);
+    modal.showModal();
+  });
+});
+document.querySelectorAll("[data-reveal-target]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const targetId = button.dataset.revealTarget;
+    if (revealedUrls.has(targetId)) {
+      revealedUrls.delete(targetId);
+    } else {
+      revealedUrls.add(targetId);
+    }
+    const target = document.querySelector(`#${targetId}`);
+    target.textContent = revealedUrls.has(targetId)
+      ? target.dataset.fullUrl
+      : target.dataset.maskedUrl;
+    const revealed = revealedUrls.has(targetId);
+    button.setAttribute("aria-pressed", String(revealed));
+    button.setAttribute(
+      "aria-label",
+      `${revealed ? "Hide" : "Reveal"} ${button.dataset.revealLabel} URL token`,
+    );
+    button.querySelector("[data-eye-open]").hidden = revealed;
+    button.querySelector("[data-eye-closed]").hidden = !revealed;
+  });
+});
+document.querySelector("#landing-new-token").addEventListener("click", () => {
   generateToken();
-  modal.showModal();
+  document.querySelector("#landing-url-status").textContent = "A new private URL pair is ready.";
 });
 document.querySelector("#close-demo").addEventListener("click", () => modal.close());
 modal.addEventListener("close", () => {
@@ -80,12 +179,18 @@ document.querySelector("#use-token").addEventListener("click", () => {
 
 document.querySelectorAll("[data-copy]").forEach((button) => {
   button.addEventListener("click", async () => {
-    const value = document.querySelector(`#${button.dataset.copy}`).textContent;
+    const target = document.querySelector(`#${button.dataset.copy}`);
+    const value = target.dataset.fullUrl || target.textContent;
+    const copyStatus = button.dataset.copyStatus
+      ? document.querySelector(`#${button.dataset.copyStatus}`)
+      : status;
     try {
       await window.navigator.clipboard.writeText(value);
-      status.textContent = "URL copied to clipboard.";
+      copyStatus.textContent = button.dataset.copyLabel
+        ? `${button.dataset.copyLabel} copied to clipboard.`
+        : "URL copied to clipboard.";
     } catch (error) {
-      status.textContent = `Could not copy URL: ${error.message}`;
+      copyStatus.textContent = `Could not copy URL: ${error.message}`;
     }
   });
 });
@@ -95,7 +200,7 @@ testButton.addEventListener("click", () => {
   testButton.disabled = true;
   output.textContent = "Connecting to your private stream…";
   status.textContent = "Opening WebSocket connection.";
-  socket = new window.WebSocket(document.querySelector("#websocket-url").textContent);
+  socket = new window.WebSocket(document.querySelector("#websocket-url").dataset.fullUrl);
   socket.addEventListener("open", async () => {
     status.textContent = "Connected. Sending a sample webhook.";
     const sample = {
@@ -110,7 +215,7 @@ testButton.addEventListener("click", () => {
     };
     try {
       const response = await window.fetch(
-        document.querySelector("#webhook-url").textContent,
+        document.querySelector("#webhook-url").dataset.fullUrl,
         {
           method: "POST",
           headers: { "Content-Type": "application/x-www-form-urlencoded" },
