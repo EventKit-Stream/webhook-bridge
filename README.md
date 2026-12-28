@@ -24,7 +24,7 @@ The bridge forwards events only to currently connected clients. It does not save
 
 ## Run your own instance
 
-Python 3.15 and [uv](https://docs.astral.sh/uv/) are required for local development.
+Python 3.13+ and [uv](https://docs.astral.sh/uv/) are required for local development.
 
 ```sh
 uv sync --all-groups
@@ -43,8 +43,10 @@ The bridge is available on port 8000 by default. Set `PORT` and `LOG_LEVEL` in t
 
 Published images:
 
-- `ghcr.io/eventkit-stream/webhook-bridge`
-- `ghcr.io/eventkit-stream/webhook-bridge-docs`
+- `ghcr.io/eventkit-stream/webhook-bridge:latest` (bridge)
+- `ghcr.io/eventkit-stream/webhook-bridge:latest-docs` (documentation site)
+
+Release-tagged documentation images use the matching `-docs` suffix (for example, `:v1.2.3-docs`).
 
 ## API
 
