@@ -24,7 +24,7 @@ The bridge forwards events only to currently connected clients. It does not save
 
 ## Run your own instance
 
-Python 3.13+ and [uv](https://docs.astral.sh/uv/) are required for local development.
+Python 3.15 and [uv](https://docs.astral.sh/uv/) are required for local development.
 
 ```sh
 uv sync --all-groups
