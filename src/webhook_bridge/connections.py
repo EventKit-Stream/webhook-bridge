@@ -46,6 +46,6 @@ class ConnectionManager:
     async def _send(websocket: WebSocket, payload: dict[str, Any]) -> bool:
         try:
             await websocket.send_json(payload)
-        except (WebSocketDisconnect, RuntimeError, OSError):
+        except WebSocketDisconnect, RuntimeError, OSError:
             return False
         return True
