@@ -11,6 +11,11 @@ COPY README.md ./README.md
 RUN uv sync --frozen --no-dev --no-editable
 
 FROM python:3.13-slim AS runtime
+# Patch vulnerable packages inherited from the upstream Python image; these are not app dependencies.
+RUN python -m pip install --no-cache-dir --upgrade \
+    "msgpack>=1.2.3" \
+    "setuptools>=84.1.0" \
+    "urllib3>=2.8.0"
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 WORKDIR /app
 RUN addgroup --system app && adduser --system --ingroup app app
