@@ -36,17 +36,21 @@ jobs:
           if-no-files-found: error
 
   images:
-    name: Build and scan ${{ matrix.image }}
+    name: Build and scan ${{ matrix.variant }} image
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
           - image: webhook-bridge
+            variant: runtime
             tag: webhook-bridge:security
+            sbom_name: webhook-bridge-runtime
             dockerfile: docker/Dockerfile
-          - image: webhook-bridge-docs
-            tag: webhook-bridge-docs:security
+          - image: webhook-bridge
+            variant: docs
+            tag: webhook-bridge:security-docs
+            sbom_name: webhook-bridge-docs
             dockerfile: docs/Dockerfile
     steps:
       - uses: actions/checkout@v4
@@ -57,8 +61,8 @@ jobs:
           file: ${{ matrix.dockerfile }}
           tags: ${{ matrix.tag }}
           load: true
-          cache-from: type=gha,scope=${{ matrix.image }}
-          cache-to: type=gha,scope=${{ matrix.image }},mode=max
+          cache-from: type=gha,scope=${{ matrix.sbom_name }}
+          cache-to: type=gha,scope=${{ matrix.sbom_name }},mode=max
       - uses: aquasecurity/setup-trivy@v0.3.1
         with:
           version: v0.77.0
@@ -69,14 +73,14 @@ jobs:
       - name: Generate image SBOM
         env:
           IMAGE: ${{ matrix.tag }}
-          IMAGE_NAME: ${{ matrix.image }}
+          IMAGE_NAME: ${{ matrix.sbom_name }}
         run: trivy image --format cyclonedx --output "${IMAGE_NAME}.cdx.json" "$IMAGE"
       - name: Scan image SBOM
         env:
-          IMAGE_NAME: ${{ matrix.image }}
+          IMAGE_NAME: ${{ matrix.sbom_name }}
         run: trivy sbom --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed "${IMAGE_NAME}.cdx.json"
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.image }}-sbom
-          path: ${{ matrix.image }}.cdx.json
+          name: ${{ matrix.sbom_name }}-sbom
+          path: ${{ matrix.sbom_name }}.cdx.json
           if-no-files-found: error

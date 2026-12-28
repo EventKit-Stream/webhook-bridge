@@ -11,16 +11,20 @@ permissions:
 
 jobs:
   publish:
-    name: Build and publish ${{ matrix.image }}
+    name: Build and publish ${{ matrix.variant }} image
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
           - image: webhook-bridge
+            variant: runtime
+            tag_suffix: ""
             context: .
             dockerfile: docker/Dockerfile
-          - image: webhook-bridge-docs
+          - image: webhook-bridge
+            variant: docs
+            tag_suffix: "-docs"
             context: .
             dockerfile: docs/Dockerfile
     steps:
@@ -34,12 +38,12 @@ jobs:
       - id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
+          images: ghcr.io/${{ github.repository_owner }}/webhook-bridge
           tags: |
-            type=ref,event=branch
-            type=ref,event=tag
-            type=sha
-            type=raw,value=latest,enable={{is_default_branch}}
+            type=ref,event=branch,suffix=${{ matrix.tag_suffix }}
+            type=ref,event=tag,suffix=${{ matrix.tag_suffix }}
+            type=sha,suffix=${{ matrix.tag_suffix }}
+            type=raw,value=latest${{ matrix.tag_suffix }},enable={{is_default_branch}}
       - uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
@@ -47,5 +51,5 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=webhook-bridge-${{ matrix.variant }}
+          cache-to: type=gha,scope=webhook-bridge-${{ matrix.variant }},mode=max
