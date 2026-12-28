@@ -1,0 +1,78 @@
+[project]
+name = "webhook-bridge"
+version = "0.1.0"
+description = "A Ko-fi webhook to WebSocket bridge"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.13,<3.14"
+authors = [{ name = "EventKit Stream" }]
+keywords = ["kofi", "webhook", "websocket", "streaming"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Framework :: FastAPI",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Internet :: WWW/HTTP",
+]
+dependencies = [
+    "fastapi>=0.115.0,<1.0.0",
+    "python-multipart>=0.0.20,<1.0.0",
+    "uvicorn[standard]>=0.34.0,<1.0.0",
+]
+
+[project.scripts]
+webhook-bridge = "webhook_bridge.__main__:main"
+
+[dependency-groups]
+dev = [
+    "httpx2>=0.1.0",
+    "pre-commit>=4.0.0",
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.25.0",
+    "pytest-cov>=6.0.0",
+    "ruff>=0.11.0",
+    "ty>=0.0.1a0",
+    "websockets>=14.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-config", "--strict-markers"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "asyncio: test executed with asyncio",
+    "unit: isolated unit tests",
+    "integration: tests covering the complete ASGI request and WebSocket flow",
+    "e2e: tests against a live local HTTP and WebSocket server",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["webhook_bridge"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 95
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.ty.environment]
+python-version = "3.13"
+root = ["src", "."]
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv]
+package = true

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101827">
+    <meta name="description" content="Send Ko-fi events to your stream in real time with a private webhook and WebSocket URL.">
+    <title>Ko-fi Bridge — Live events for your stream</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="shell">
+      <nav aria-label="Main navigation">
+        <a class="brand" href="/">Ko-fi Bridge</a>
+        <a class="nav-link" href="https://github.com/EventKit-Stream/webhook-bridge">Open source</a>
+      </nav>
+
+      <header>
+        <div class="eyebrow">For creators · Live · Private by URL</div>
+        <h1>Ko-fi support,<br>straight to your stream.</h1>
+        <p class="intro">Connect Ko-fi to your overlay in minutes. Get a private webhook URL and a matching live WebSocket stream — no account, shared API key, or server setup required.</p>
+        <div class="actions">
+          <button class="button primary" id="open-demo" type="button">Create URLs &amp; try the demo</button>
+          <a class="button" href="#setup">How it works</a>
+        </div>
+      </header>
+
+      <section id="setup">
+        <h2>One private URL pair. Your own stream.</h2>
+        <p class="subtle">Choose your own private URL token or generate a random 256-bit one in your browser. The token separates your stream from every other creator using the service.</p>
+        <div class="steps">
+          <article class="card"><span class="number">01</span><h3>Create your URLs</h3><p>Open the demo to choose a token and get matching webhook and WebSocket URLs. Random tokens are more secure.</p></article>
+          <article class="card"><span class="number">02</span><h3>Add the webhook to Ko-fi</h3><p>In Ko-fi's webhook settings, paste the private webhook URL. No global token or environment setting is needed.</p></article>
+          <article class="card"><span class="number">03</span><h3>Connect your overlay</h3><p>Use the matching WebSocket URL. Every event is delivered to connected listeners for that URL only.</p></article>
+        </div>
+      </section>
+
+      <section>
+        <h2>Try it before connecting Ko-fi</h2>
+        <p>Use the demo to generate a URL pair, connect a real WebSocket, and send a sample event through the hosted bridge. The sample appears in the connected stream just like a webhook.</p>
+        <p class="callout">The demo sends a synthetic test event only when you press the test button. Events are forwarded live and are not stored or replayed.</p>
+      </section>
+
+      <section>
+        <h2>Connect from your app</h2>
+        <p>Listen for events with the WebSocket URL from the demo. Each message is the original Ko-fi event as JSON.</p>
+        <p>Your WebSocket URL on this host: <code id="app-example-url"></code></p>
+        <pre><code>const socket = new WebSocket(<code id="app-example-url"></code>);
+
+socket.addEventListener("message", ({ data }) =&gt; {
+  const event = JSON.parse(data);
+  console.log(event.from_name, event.message, event.amount);
+});</code></pre>
+        <p>Send the text <code>ping</code> to receive <code>pong</code> as a keepalive. Multiple overlays can connect to the same URL.</p>
+      </section>
+
+      <section>
+        <h2>Service endpoints</h2>
+        <table>
+          <thead><tr><th>Endpoint</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td><code id="webhook-endpoint"></code></td><td>Ko-fi form-encoded event receiver; the URL token selects your stream.</td></tr>
+            <tr><td><code id="websocket-endpoint"></code></td><td>WebSocket stream for that URL token.</td></tr>
+            <tr><td><code id="health-endpoint"></code></td><td>Service health check.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <footer>Ko-fi Bridge · Events are delivered to live connections and not stored. Keep your private URLs private.</footer>
+    </main>
+
+    <dialog id="demo-modal" aria-labelledby="demo-title">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow">Interactive demo</div>
+          <h2 id="demo-title">Your private URL pair</h2>
+        </div>
+        <button class="icon-button" id="close-demo" type="button" aria-label="Close demo">x</button>
+      </div>
+      <div class="modal-body">
+        <p class="subtle">A random 256-bit token is generated locally in your browser. Anyone who knows this private URL can publish to or listen to that stream.</p>
+        <div>
+          <strong>Webhook URL</strong>
+          <div class="url-box"><code id="webhook-url"></code><button class="copy-button" data-copy="webhook-url" type="button">Copy</button></div>
+        </div>
+        <div>
+          <strong>WebSocket URL</strong>
+          <div class="url-box"><code id="websocket-url"></code><button class="copy-button" data-copy="websocket-url" type="button">Copy</button></div>
+        </div>
+        <div class="actions">
+          <button class="button primary" id="send-demo" type="button">Connect &amp; send test event</button>
+          <button class="button" id="new-token" type="button">Generate new URLs</button>
+        </div>
+        <div id="demo-status" role="status" aria-live="polite">Ready when you are.</div>
+        <pre id="demo-output"><code>Sample events will appear here.</code></pre>
+        <details>
+          <summary>Use your own token instead</summary>
+          <div class="custom-token">
+            <input id="token-input" type="text" maxlength="128" autocomplete="off" spellcheck="false" aria-describedby="token-help" placeholder="Enter a private URL-safe token">
+            <button class="copy-button" id="use-token" type="button">Use custom token</button>
+          </div>
+          <div class="subtle" id="token-help">Use 1-128 letters, numbers, hyphens, or underscores. Random tokens are much harder to guess.</div>
+        </details>
+      </div>
+      <div class="modal-foot">The sample is sent to the bridge and immediately delivered over your WebSocket. No Ko-fi account is needed for this test.</div>
+    </dialog>
+
+    <script src="app.js" defer></script>
+  </body>
+</html>

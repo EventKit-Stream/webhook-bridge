@@ -1,0 +1,15 @@
+.git
+.github
+.venv
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.coverage
+htmlcov
+__pycache__
+*.py[cod]
+tests
+src
+scripts
+pyproject.toml
+uv.lock

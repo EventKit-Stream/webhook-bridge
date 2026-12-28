@@ -1,0 +1,12 @@
+services:
+  webhook-bridge:
+    image: ghcr.io/eventkit-stream/webhook-bridge:latest
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    environment:
+      PORT: ${PORT:-8000}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "${PORT:-8000}:${PORT:-8000}"
+    restart: unless-stopped
